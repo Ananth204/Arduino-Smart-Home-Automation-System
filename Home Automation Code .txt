@@ -1,0 +1,118 @@
+#include<Servo.h>
+#include<Wire.h>
+#include<LiquidCrystal_I2C.h>
+Servo myservo;
+LiquidCrystal_I2C lcd (0x27,16,2);
+void setup() {
+  pinMode(A0,INPUT);   //temperature detection
+  pinMode(8,INPUT);    //PIR sensor
+  pinMode(9,INPUT);    //LDR sensor
+  pinMode(10,INPUT);    //Gas sensor
+  pinMode(11,INPUT);    //flame sensor 
+  pinMode(A1,INPUT);    //get echo from ultrasonic sensor
+  pinMode(2,OUTPUT);   // fan using relay
+  pinMode(3,OUTPUT);   // led gor humandetection
+  pinMode(4,OUTPUT);    //speaker
+  myservo.attach(5);    //servo for door open
+  pinMode(6,OUTPUT);    //led for night
+  pinMode(7,OUTPUT);    //led for flame detection
+  pinMode(12,OUTPUT);   //sends the signal to ultrasonic sensor
+  pinMode(13,OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0,0);
+  Serial.begin(9600);
+ 
+}
+
+void loop() {
+ temperature();
+ humandetection();
+ daynight();
+ gasdetection();
+ flamedetection();
+ watercapacity();
+}
+
+void temperature(){                 //input-temperature sensor-LM35.
+    int value=analogRead(A0);       //output-12Vdc fan with relay.
+float voltage=value*(5.0/1023);
+float temperature=voltage*100;
+if(temperature>25){
+    digitalWrite(2,HIGH);
+}
+else{
+    digitalWrite(2,LOW);
+}
+}
+void humandetection(){                //input-PIR motion sensor.
+    int humandetection=digitalRead(8);//output-LED  pin3.
+if(humandetection==HIGH){
+     digitalWrite(3,HIGH);
+}
+else{
+digitalWrite(3,LOW);
+}
+
+if(humandetection==HIGH){            //input-PIR motion sensor.
+      myservo.write(180);            //output-servo motor to door open -pin5.
+}
+    else{
+        myservo.write(0);
+    }
+  delay(500);  
+}
+void gasdetection(){          //input-MQ5 gas sensor
+    int gas=digitalRead(10);  //output-LED pin4.
+    if (gas==LOW){
+        digitalWrite(4,HIGH);
+    }
+    else{
+        digitalWrite(4,LOW);
+    }
+}
+
+void daynight(){                   //input-Photoresistor(LDR)sensor.
+    int day=digitalRead(9);        //output-LED pin6.
+if(day==LOW){
+     digitalWrite(6,HIGH);
+}
+else{
+digitalWrite(6,LOW);
+}
+}
+void flamedetection(){              //input-flame sensor.
+    int flame=digitalRead(11);       //output-LED pin7.
+   
+if(flame==HIGH){
+  digitalWrite(7,HIGH);
+}else{
+    digitalWrite(7,LOW);
+    delay(200);
+}
+}
+void watercapacity(){            //input-Ultrasonic sensor.
+    digitalWrite(12,LOW);        //output-LCD display and LED pin13.
+    delay(2);
+    digitalWrite(12,HIGH);
+    delay(10);
+    digitalWrite(12,LOW);
+    // Measure how long the echo pin stays HIGH (in microseconds)
+    int duration=pulseIn(A1,HIGH);
+    // Calculate distance (speed of sound ≈ 0.0343 cm/µs, divided by 2 for round trip)
+    int distance= (duration * 0.0343) / 2.0;
+    int water=distance/4;
+    int water_percentage=100-water;
+    
+    lcd.clear();
+   lcd.print("Waterlevel ");
+   lcd.print(water_percentage);
+   lcd.print("%");
+   if(water_percentage>95){
+    digitalWrite(13,HIGH);
+   }
+   else{
+    digitalWrite(13,LOW);
+   }
+
+}
